@@ -9,8 +9,6 @@ const Dashboard = lazy(() => import('@/pages/Dashboard'))
 const Groups = lazy(() => import('@/pages/Groups'))
 const Students = lazy(() => import('@/pages/Students'))
 const Attendance = lazy(() => import('@/pages/Attendance'))
-const Sessions = lazy(() => import('@/pages/Sessions'))
-const PedagogicalTracking = lazy(() => import('@/pages/PedagogicalTracking'))
 const DataManagement = lazy(() => import('@/pages/DataManagement'))
 
 function PageLoader() {
@@ -58,22 +56,6 @@ export default function App() {
                   element={
                     <Suspense fallback={<PageLoader />}>
                       <Attendance />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path="seances"
-                  element={
-                    <Suspense fallback={<PageLoader />}>
-                      <Sessions />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path="suivi"
-                  element={
-                    <Suspense fallback={<PageLoader />}>
-                      <PedagogicalTracking />
                     </Suspense>
                   }
                 />

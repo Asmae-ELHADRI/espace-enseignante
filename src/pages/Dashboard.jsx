@@ -2,12 +2,9 @@ import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
-  CalendarPlus,
-  CalendarDays,
   ClipboardCheck,
   DatabaseBackup,
   GraduationCap,
-  NotebookPen,
   Plus,
   UserPlus,
   Users,
@@ -16,19 +13,16 @@ import { Card, CardHeader } from '@/components/Card'
 import EmptyState from '@/components/EmptyState'
 import StatCard from '@/components/StatCard'
 import { useData } from '@/hooks/useData'
-import { formatDate } from '@/lib/utils'
 
 const QUICK_ACTIONS = [
   { to: '/groupes', label: 'Créer un groupe', icon: Users },
   { to: '/etudiants', label: 'Ajouter un élève', icon: UserPlus },
   { to: '/presences', label: 'Saisir les présences', icon: ClipboardCheck },
-  { to: '/seances', label: 'Nouvelle séance', icon: CalendarPlus },
-  { to: '/suivi', label: 'Nouvelle note', icon: NotebookPen },
   { to: '/donnees', label: 'Sauvegarder les données', icon: DatabaseBackup },
 ]
 
 export default function Dashboard() {
-  const { groups, students, sessions, notes, studentCountByGroup, groupNameById } = useData()
+  const { groups, students, studentCountByGroup } = useData()
 
   const recentGroups = useMemo(
     () =>
@@ -38,19 +32,7 @@ export default function Dashboard() {
     [groups],
   )
 
-  const recentSessions = useMemo(
-    () =>
-      [...sessions]
-        .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
-        .slice(0, 4),
-    [sessions],
-  )
-
-  const isEmpty =
-    groups.length === 0 &&
-    students.length === 0 &&
-    sessions.length === 0 &&
-    notes.length === 0
+  const isEmpty = groups.length === 0 && students.length === 0
 
   return (
     <div className="space-y-6">
@@ -85,25 +67,13 @@ export default function Dashboard() {
         </div>
       </Card>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <StatCard icon={Users} label="Groupes" value={groups.length} tone="navy" />
         <StatCard
           icon={GraduationCap}
           label="Élèves"
           value={students.length}
           tone="accent"
-        />
-        <StatCard
-          icon={CalendarDays}
-          label="Séances enregistrées"
-          value={sessions.length}
-          tone="emerald"
-        />
-        <StatCard
-          icon={NotebookPen}
-          label="Notes pédagogiques"
-          value={notes.length}
-          tone="amber"
         />
       </div>
 
@@ -113,7 +83,7 @@ export default function Dashboard() {
             <EmptyState
               icon={GraduationCap}
               title="Bienvenue dans votre espace de travail"
-              description="Commencez par créer un groupe, puis ajoutez vos élèves. Vous pourrez ensuite suivre les présences, les séances et la progression pédagogique."
+              description="Commencez par créer un groupe, puis ajoutez vos élèves. Vous pourrez ensuite suivre les présences et gérer vos données."
               action={
                 <Link
                   to="/groupes"
@@ -128,85 +98,46 @@ export default function Dashboard() {
         </Card>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader
-            title="Groupes récents"
-            description="Les derniers groupes créés."
-            actions={
-              <Link
-                to="/groupes"
-                className="inline-flex items-center gap-1 text-xs font-medium text-accent-700 hover:text-accent-800"
-              >
-                Tout voir
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            }
-          />
-          {recentGroups.length === 0 ? (
-            <div className="p-5">
-              <p className="text-sm text-navy-400">Aucun groupe pour le moment.</p>
-            </div>
-          ) : (
-            <ul className="divide-y divide-line">
-              {recentGroups.map((group) => {
-                const count = studentCountByGroup.get(group.id) ?? 0
-                return (
-                  <li key={group.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-navy-800">{group.name}</p>
-                      <p className="truncate text-xs text-navy-400">
-                        {group.level || 'Niveau non précisé'}
-                        {group.schedule ? ` · ${group.schedule}` : ''}
-                      </p>
-                    </div>
-                    <span className="shrink-0 rounded-full border border-accent-200 bg-accent-50 px-2.5 py-0.5 text-xs font-medium text-accent-700">
-                      {count} élève{count > 1 ? 's' : ''}
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </Card>
-
-        <Card>
-          <CardHeader
-            title="Dernières séances"
-            description="Les séances les plus récentes."
-            actions={
-              <Link
-                to="/seances"
-                className="inline-flex items-center gap-1 text-xs font-medium text-accent-700 hover:text-accent-800"
-              >
-                Tout voir
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            }
-          />
-          {recentSessions.length === 0 ? (
-            <div className="p-5">
-              <p className="text-sm text-navy-400">Aucune séance enregistrée pour le moment.</p>
-            </div>
-          ) : (
-            <ul className="divide-y divide-line">
-              {recentSessions.map((session) => (
-                <li key={session.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
+      <Card>
+        <CardHeader
+          title="Groupes récents"
+          description="Les derniers groupes créés."
+          actions={
+            <Link
+              to="/groupes"
+              className="inline-flex items-center gap-1 text-xs font-medium text-accent-700 hover:text-accent-800"
+            >
+              Tout voir
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          }
+        />
+        {recentGroups.length === 0 ? (
+          <div className="p-5">
+            <p className="text-sm text-navy-400">Aucun groupe pour le moment.</p>
+          </div>
+        ) : (
+          <ul className="divide-y divide-line">
+            {recentGroups.map((group) => {
+              const count = studentCountByGroup.get(group.id) ?? 0
+              return (
+                <li key={group.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-navy-800">{session.title}</p>
+                    <p className="truncate text-sm font-medium text-navy-800">{group.name}</p>
                     <p className="truncate text-xs text-navy-400">
-                      {groupNameById.get(session.groupId) ?? 'Groupe supprimé'}
+                      {group.level || 'Niveau non précisé'}
+                      {group.schedule ? ` · ${group.schedule}` : ''}
                     </p>
                   </div>
-                  <span className="shrink-0 text-xs text-navy-400">
-                    {formatDate(session.date)}
+                  <span className="shrink-0 rounded-full border border-accent-200 bg-accent-50 px-2.5 py-0.5 text-xs font-medium text-accent-700">
+                    {count} élève{count > 1 ? 's' : ''}
                   </span>
                 </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
+              )
+            })}
+          </ul>
+        )}
+      </Card>
 
       <Card>
         <CardHeader

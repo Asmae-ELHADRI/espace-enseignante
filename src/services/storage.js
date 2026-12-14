@@ -5,16 +5,14 @@ const PREFIX = 'dar-chabab'
 export const STORAGE_KEYS = {
   groups: `${PREFIX}:groups`,
   students: `${PREFIX}:students`,
-  sessions: `${PREFIX}:sessions`,
   attendance: `${PREFIX}:attendance`,
-  notes: `${PREFIX}:notes`,
   meta: `${PREFIX}:meta`,
 }
 
 export const BACKUP_TYPE = 'espace-enseignante-dar-chabab-backup'
 export const BACKUP_VERSION = 1
 
-const COLLECTIONS = ['groups', 'students', 'sessions', 'attendance', 'notes']
+const COLLECTIONS = ['groups', 'students', 'attendance']
 
 export const storageAvailable = (() => {
   try {
@@ -91,25 +89,6 @@ function normalizeStudent(raw) {
   }
 }
 
-function normalizeSession(raw) {
-  if (!raw || typeof raw !== 'object') return null
-  const title = trimmed(raw.title)
-  const date = trimmed(raw.date)
-  if (!title && !date) return null
-  const duration = Number(raw.duration)
-  return {
-    id: trimmed(raw.id) || uid(),
-    groupId: trimmed(raw.groupId),
-    date,
-    title,
-    duration: Number.isFinite(duration) && duration > 0 ? Math.round(duration) : '',
-    content: trimmed(raw.content),
-    activities: trimmed(raw.activities),
-    createdAt: trimmed(raw.createdAt) || nowISO(),
-    updatedAt: trimmed(raw.updatedAt) || nowISO(),
-  }
-}
-
 function normalizeAttendance(raw) {
   if (!raw || typeof raw !== 'object') return null
   const groupId = trimmed(raw.groupId)
@@ -130,21 +109,6 @@ function normalizeAttendance(raw) {
     groupId,
     date,
     records,
-    createdAt: trimmed(raw.createdAt) || nowISO(),
-    updatedAt: trimmed(raw.updatedAt) || nowISO(),
-  }
-}
-
-function normalizeNote(raw) {
-  if (!raw || typeof raw !== 'object') return null
-  const description = trimmed(raw.description)
-  if (!description) return null
-  return {
-    id: trimmed(raw.id) || uid(),
-    groupId: trimmed(raw.groupId),
-    date: trimmed(raw.date),
-    category: trimmed(raw.category) || 'Remarque générale',
-    description,
     createdAt: trimmed(raw.createdAt) || nowISO(),
     updatedAt: trimmed(raw.updatedAt) || nowISO(),
   }
@@ -173,9 +137,7 @@ export function emptyData() {
   return {
     groups: [],
     students: [],
-    sessions: [],
     attendance: [],
-    notes: [],
     meta: { lastBackupAt: null, lastImportAt: null },
   }
 }
@@ -185,9 +147,7 @@ export function normalizeData(source) {
   return {
     groups: normalizeList(input.groups, normalizeGroup),
     students: normalizeList(input.students, normalizeStudent),
-    sessions: normalizeList(input.sessions, normalizeSession),
     attendance: normalizeList(input.attendance, normalizeAttendance),
-    notes: normalizeList(input.notes, normalizeNote),
     meta: normalizeMeta(input.meta),
   }
 }
@@ -196,9 +156,7 @@ export function loadAll() {
   return {
     groups: normalizeList(readJSON(STORAGE_KEYS.groups, []), normalizeGroup),
     students: normalizeList(readJSON(STORAGE_KEYS.students, []), normalizeStudent),
-    sessions: normalizeList(readJSON(STORAGE_KEYS.sessions, []), normalizeSession),
     attendance: normalizeList(readJSON(STORAGE_KEYS.attendance, []), normalizeAttendance),
-    notes: normalizeList(readJSON(STORAGE_KEYS.notes, []), normalizeNote),
     meta: normalizeMeta(readJSON(STORAGE_KEYS.meta, {})),
   }
 }
@@ -263,7 +221,5 @@ export function validateBackup(payload) {
 export {
   normalizeGroup,
   normalizeStudent,
-  normalizeSession,
   normalizeAttendance,
-  normalizeNote,
 }

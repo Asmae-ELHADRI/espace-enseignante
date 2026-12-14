@@ -21,8 +21,7 @@ import { exportBackupToFile, readJSONFile } from '@/services/exportService'
 import { validateBackup } from '@/services/storage'
 
 export default function DataManagement() {
-  const { groups, students, sessions, attendance, notes, meta, replaceAll, resetAll, markBackupDone } =
-    useData()
+  const { groups, students, attendance, meta, replaceAll, resetAll, markBackupDone } = useData()
   const toast = useToast()
   const confirm = useConfirm()
   const fileInputRef = useRef(null)
@@ -33,13 +32,11 @@ export default function DataManagement() {
   const summaryItems = [
     { label: 'Groupes', value: groups.length },
     { label: 'Élèves', value: students.length },
-    { label: 'Séances', value: sessions.length },
     { label: 'Feuilles de présence', value: attendance.length },
-    { label: 'Notes pédagogiques', value: notes.length },
   ]
 
   const handleExport = () => {
-    exportBackupToFile({ groups, students, sessions, attendance, notes })
+    exportBackupToFile({ groups, students, attendance })
     markBackupDone()
     toast.success('Sauvegarde exportée au format JSON.')
   }
@@ -71,7 +68,7 @@ export default function DataManagement() {
 
     setImportErrors([])
     const imported = result.data
-    const detail = `Groupes : ${imported.groups.length}, Élèves : ${imported.students.length}, Séances : ${imported.sessions.length}, Feuilles de présence : ${imported.attendance.length}, Notes : ${imported.notes.length}.`
+    const detail = `Groupes : ${imported.groups.length}, Élèves : ${imported.students.length}, Feuilles de présence : ${imported.attendance.length}.`
 
     const accepted = await confirm({
       title: 'Remplacer les données actuelles',
@@ -91,7 +88,7 @@ export default function DataManagement() {
     const accepted = await confirm({
       title: 'Effacer toutes les données',
       message:
-        'Toutes les données (groupes, élèves, présences, séances et notes) seront définitivement supprimées de cet appareil. Exportez une sauvegarde avant de continuer si nécessaire.',
+        'Toutes les données (groupes, élèves et présences) seront définitivement supprimées de cet appareil. Exportez une sauvegarde avant de continuer si nécessaire.',
       confirmLabel: 'Tout effacer',
     })
     if (!accepted) return

@@ -11,13 +11,6 @@ export const GROUP_LEVELS = [
   'Autre',
 ]
 
-export const NOTE_CATEGORIES = [
-  'Progression',
-  'À revoir',
-  'Activité',
-  'Remarque générale',
-]
-
 export const ATTENDANCE_STATUSES = [
   { value: 'present', label: 'Présent' },
   { value: 'absent', label: 'Absent' },
@@ -33,13 +26,6 @@ export const ATTENDANCE_STATUS_CLASSES = {
   present: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   absent: 'bg-red-50 text-red-700 border-red-200',
   late: 'bg-amber-50 text-amber-700 border-amber-200',
-}
-
-export const NOTE_CATEGORY_CLASSES = {
-  Progression: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  'À revoir': 'bg-red-50 text-red-700 border-red-200',
-  Activité: 'bg-accent-50 text-accent-700 border-accent-200',
-  'Remarque générale': 'bg-navy-50 text-navy-600 border-navy-200',
 }
 
 export const BACKUP_REMINDER_DAYS = 7

@@ -23,9 +23,7 @@ export function buildBackupPayload(data) {
     data: {
       groups: data.groups ?? [],
       students: data.students ?? [],
-      sessions: data.sessions ?? [],
       attendance: data.attendance ?? [],
-      notes: data.notes ?? [],
     },
   }
 }

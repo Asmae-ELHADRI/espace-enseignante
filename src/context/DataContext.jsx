@@ -52,9 +52,7 @@ export function DataProvider({ children }) {
         students: prev.students.map((student) =>
           student.groupId === id ? { ...student, groupId: '' } : student,
         ),
-        sessions: prev.sessions.filter((session) => session.groupId !== id),
         attendance: prev.attendance.filter((entry) => entry.groupId !== id),
-        notes: prev.notes.filter((note) => note.groupId !== id),
       }))
     },
     [mutate],
@@ -104,46 +102,6 @@ export function DataProvider({ children }) {
               }
             : entry,
         ),
-      }))
-    },
-    [mutate],
-  )
-
-  /* ------------------------------- Séances ------------------------------ */
-
-  const addSession = useCallback(
-    (payload) => {
-      const session = storage.normalizeSession({
-        id: uid(),
-        ...payload,
-        createdAt: nowISO(),
-        updatedAt: nowISO(),
-      })
-      mutate((prev) => ({ ...prev, sessions: [...prev.sessions, session] }))
-      return session
-    },
-    [mutate],
-  )
-
-  const updateSession = useCallback(
-    (id, payload) => {
-      mutate((prev) => ({
-        ...prev,
-        sessions: prev.sessions.map((session) =>
-          session.id === id
-            ? storage.normalizeSession({ ...session, ...payload, id, updatedAt: nowISO() })
-            : session,
-        ),
-      }))
-    },
-    [mutate],
-  )
-
-  const deleteSession = useCallback(
-    (id) => {
-      mutate((prev) => ({
-        ...prev,
-        sessions: prev.sessions.filter((session) => session.id !== id),
       }))
     },
     [mutate],
@@ -202,46 +160,6 @@ export function DataProvider({ children }) {
     [mutate],
   )
 
-  /* ----------------------- Suivi pédagogique (notes) -------------------- */
-
-  const addNote = useCallback(
-    (payload) => {
-      const note = storage.normalizeNote({
-        id: uid(),
-        ...payload,
-        createdAt: nowISO(),
-        updatedAt: nowISO(),
-      })
-      mutate((prev) => ({ ...prev, notes: [...prev.notes, note] }))
-      return note
-    },
-    [mutate],
-  )
-
-  const updateNote = useCallback(
-    (id, payload) => {
-      mutate((prev) => ({
-        ...prev,
-        notes: prev.notes.map((note) =>
-          note.id === id
-            ? storage.normalizeNote({ ...note, ...payload, id, updatedAt: nowISO() })
-            : note,
-        ),
-      }))
-    },
-    [mutate],
-  )
-
-  const deleteNote = useCallback(
-    (id) => {
-      mutate((prev) => ({
-        ...prev,
-        notes: prev.notes.filter((note) => note.id !== id),
-      }))
-    },
-    [mutate],
-  )
-
   /* --------------------------- Données globales ------------------------- */
 
   const replaceAll = useCallback(
@@ -282,9 +200,7 @@ export function DataProvider({ children }) {
   const value = {
     groups: data.groups,
     students: data.students,
-    sessions: data.sessions,
     attendance: data.attendance,
-    notes: data.notes,
     meta: data.meta,
     storageAvailable: storage.storageAvailable,
     groupNameById,
@@ -295,14 +211,8 @@ export function DataProvider({ children }) {
     addStudent,
     updateStudent,
     deleteStudent,
-    addSession,
-    updateSession,
-    deleteSession,
     saveAttendance,
     deleteAttendance,
-    addNote,
-    updateNote,
-    deleteNote,
     replaceAll,
     resetAll,
     markBackupDone,

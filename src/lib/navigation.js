@@ -1,10 +1,8 @@
 import {
-  CalendarDays,
   ClipboardCheck,
   Database,
   GraduationCap,
   LayoutDashboard,
-  NotebookPen,
   Users,
 } from 'lucide-react'
 
@@ -13,7 +11,5 @@ export const NAV_ITEMS = [
   { to: '/groupes', label: 'Groupes', icon: Users },
   { to: '/etudiants', label: 'Étudiants', icon: GraduationCap },
   { to: '/presences', label: 'Présences', icon: ClipboardCheck },
-  { to: '/seances', label: 'Séances', icon: CalendarDays },
-  { to: '/suivi', label: 'Suivi pédagogique', icon: NotebookPen },
   { to: '/donnees', label: 'Gestion des données', icon: Database },
 ]

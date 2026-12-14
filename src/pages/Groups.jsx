@@ -63,7 +63,7 @@ export default function Groups() {
   const handleDelete = async (group) => {
     const accepted = await confirm({
       title: 'Supprimer le groupe',
-      message: `Le groupe « ${group.name} » sera définitivement supprimé. Ses séances, présences et notes seront également supprimées. Les élèves rattachés seront conservés mais retirés du groupe.`,
+      message: `Le groupe « ${group.name} » sera définitivement supprimé. Ses feuilles de présence seront également supprimées. Les élèves rattachés seront conservés mais retirés du groupe.`,
       confirmLabel: 'Supprimer',
     })
     if (!accepted) return
@@ -90,7 +90,7 @@ export default function Groups() {
         <EmptyState
           icon={FolderKanban}
           title="Aucun groupe enregistré"
-          description="Créez votre premier groupe pour commencer à gérer vos élèves, séances et présences."
+          description="Créez votre premier groupe pour commencer à gérer vos élèves et leurs présences."
           action={
             <Button icon={Plus} onClick={openCreate}>
               Créer un groupe
