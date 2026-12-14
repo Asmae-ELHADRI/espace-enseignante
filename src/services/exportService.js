@@ -1,5 +1,5 @@
 import { ATTENDANCE_STATUS_MAP } from '@/lib/constants'
-import { todayISO } from '@/lib/utils'
+import { formatShortDate, todayISO } from '@/lib/utils'
 import { BACKUP_TYPE, BACKUP_VERSION } from './storage'
 
 export function downloadFile(filename, content, mimeType = 'application/json') {
@@ -78,4 +78,77 @@ export function exportAttendanceCSV({ groupName, date, rows }) {
     csv,
     'text/csv;charset=utf-8;',
   )
+}
+
+/**
+ * Rapport de présences d'un groupe : une colonne par séance, un récapitulatif
+ * par élève (présents, absents, retards, taux). Destiné à l'administrateur.
+ */
+export function buildGroupAttendanceCSV({ groupName, entries, studentsById }) {
+  const sortedEntries = [...entries].sort((a, b) =>
+    a.date < b.date ? -1 : a.date > b.date ? 1 : 0,
+  )
+  const dates = [...new Set(sortedEntries.map((entry) => entry.date))]
+
+  const studentIds = []
+  const seen = new Set()
+  sortedEntries.forEach((entry) => {
+    entry.records.forEach((record) => {
+      if (!seen.has(record.studentId)) {
+        seen.add(record.studentId)
+        studentIds.push(record.studentId)
+      }
+    })
+  })
+
+  const students = studentIds
+    .map((studentId) => {
+      const statusByDate = {}
+      sortedEntries.forEach((entry) => {
+        const record = entry.records.find((item) => item.studentId === studentId)
+        if (record) statusByDate[entry.date] = record.status
+      })
+      return {
+        name: studentsById?.get(studentId)?.fullName ?? 'Élève supprimé',
+        statusByDate,
+      }
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+
+  const header = [
+    'Élève',
+    ...dates.map((date) => formatShortDate(date)),
+    'Présents',
+    'Absents',
+    'Retards',
+    'Taux de présence',
+  ]
+
+  const rows = students.map((student) => {
+    const counts = { present: 0, absent: 0, late: 0 }
+    const cells = dates.map((date) => {
+      const status = student.statusByDate[date]
+      if (status && counts[status] !== undefined) counts[status] += 1
+      return status ? (ATTENDANCE_STATUS_MAP[status]?.label ?? status) : '—'
+    })
+    const total = counts.present + counts.absent + counts.late
+    const rate = total > 0 ? `${Math.round(((counts.present + counts.late) / total) * 100)} %` : '—'
+    return [student.name, ...cells, counts.present, counts.absent, counts.late, rate]
+  })
+
+  const allRows = [
+    [`Rapport de présences — ${groupName}`],
+    [`Nombre de séances : ${dates.length}`],
+    [],
+    header,
+    ...rows,
+  ]
+  // BOM + point-virgule : compatible avec Excel en configuration française.
+  return `\uFEFF${allRows.map((cells) => cells.map(csvCell).join(';')).join('\r\n')}`
+}
+
+export function exportGroupAttendanceCSV({ groupName, entries, studentsById }) {
+  const csv = buildGroupAttendanceCSV({ groupName, entries, studentsById })
+  const safeGroup = groupName.replace(/[^\w-]+/g, '-').toLowerCase()
+  downloadFile(`presences-${safeGroup}-${todayISO()}.csv`, csv, 'text/csv;charset=utf-8;')
 }

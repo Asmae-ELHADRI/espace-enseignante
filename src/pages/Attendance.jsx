@@ -20,7 +20,7 @@ import { useData } from '@/hooks/useData'
 import { useToast } from '@/hooks/useToast'
 import { ATTENDANCE_STATUSES } from '@/lib/constants'
 import { cn, formatDate, initials, todayISO } from '@/lib/utils'
-import { exportAttendanceCSV } from '@/services/exportService'
+import { exportAttendanceCSV, exportGroupAttendanceCSV } from '@/services/exportService'
 
 const ACTIVE_STATUS_CLASSES = {
   present: 'bg-emerald-600 text-white shadow-sm',
@@ -194,6 +194,24 @@ export default function Attendance() {
       rows: buildRows(entry),
     })
     toast.success('Export CSV généré.')
+  }
+
+  const handleExportGroup = () => {
+    if (!historyFilter) {
+      toast.error('Sélectionnez d’abord un groupe à exporter.')
+      return
+    }
+    const entries = attendance.filter((entry) => entry.groupId === historyFilter)
+    if (entries.length === 0) {
+      toast.error('Aucune feuille de présence à exporter pour ce groupe.')
+      return
+    }
+    exportGroupAttendanceCSV({
+      groupName: groupNameById.get(historyFilter) ?? 'groupe',
+      entries,
+      studentsById,
+    })
+    toast.success('Rapport de présences du groupe exporté (CSV).')
   }
 
   const handleLoadEntry = (entry) => {
@@ -377,19 +395,30 @@ export default function Attendance() {
           title="Historique des présences"
           description="Toutes les feuilles enregistrées, de la plus récente à la plus ancienne."
           actions={
-            <select
-              value={historyFilter}
-              onChange={(event) => setHistoryFilter(event.target.value)}
-              className="rounded-lg border border-line bg-white px-3 py-1.5 text-sm text-navy-700 focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20 focus:outline-none"
-              aria-label="Filtrer l’historique par groupe"
-            >
-              <option value="">Tous les groupes</option>
-              {sortedGroups.map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.name}
-                </option>
-              ))}
-            </select>
+            <>
+              <select
+                value={historyFilter}
+                onChange={(event) => setHistoryFilter(event.target.value)}
+                className="rounded-lg border border-line bg-white px-3 py-1.5 text-sm text-navy-700 focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20 focus:outline-none"
+                aria-label="Filtrer l’historique par groupe"
+              >
+                <option value="">Tous les groupes</option>
+                {sortedGroups.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.name}
+                  </option>
+                ))}
+              </select>
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={Download}
+                onClick={handleExportGroup}
+                disabled={!historyFilter}
+              >
+                Exporter le groupe
+              </Button>
+            </>
           }
         />
 
