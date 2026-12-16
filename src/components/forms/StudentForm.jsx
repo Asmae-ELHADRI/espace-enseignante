@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Field, Input, Select, Textarea } from '@/components/Field'
+import { SCHOOL_LEVELS } from '@/lib/constants'
 
 export default function StudentForm({ id, initialValue, groups, onSubmit }) {
   const [values, setValues] = useState({
     fullName: initialValue?.fullName ?? '',
     groupId: initialValue?.groupId ?? '',
+    schoolLevel: initialValue?.schoolLevel ?? '',
     contact: initialValue?.contact ?? '',
   })
   const [errors, setErrors] = useState({})
@@ -22,6 +24,7 @@ export default function StudentForm({ id, initialValue, groups, onSubmit }) {
     onSubmit({
       fullName: values.fullName.trim(),
       groupId: values.groupId,
+      schoolLevel: values.schoolLevel,
       contact: values.contact.trim(),
     })
   }
@@ -45,6 +48,17 @@ export default function StudentForm({ id, initialValue, groups, onSubmit }) {
           {groups.map((group) => (
             <option key={group.id} value={group.id}>
               {group.name}
+            </option>
+          ))}
+        </Select>
+      </Field>
+
+      <Field label="Degré scolaire" htmlFor="student-level">
+        <Select id="student-level" value={values.schoolLevel} onChange={update('schoolLevel')}>
+          <option value="">Non précisé</option>
+          {SCHOOL_LEVELS.map((level) => (
+            <option key={level} value={level}>
+              {level}
             </option>
           ))}
         </Select>

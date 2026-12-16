@@ -131,7 +131,7 @@ export default function Students() {
         <EmptyState
           icon={UserPlus}
           title="Aucun élève enregistré"
-          description="Ajoutez les élèves de vos ateliers pour gérer les présences et le suivi pédagogique."
+          description="Ajoutez les élèves de vos ateliers pour gérer les présences."
           action={
             <Button icon={Plus} onClick={openCreate}>
               Ajouter un élève
@@ -158,11 +158,12 @@ export default function Students() {
             </p>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-sm">
+            <table className="w-full min-w-[760px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-line bg-navy-50/60 text-left text-xs font-semibold tracking-wide text-navy-400 uppercase">
                   <th className="px-5 py-3">Élève</th>
                   <th className="px-5 py-3">Groupe</th>
+                  <th className="px-5 py-3">Degré scolaire</th>
                   <th className="px-5 py-3">Contact / remarques</th>
                   <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
@@ -186,6 +187,13 @@ export default function Students() {
                         </Badge>
                       ) : (
                         <span className="text-navy-300">Aucun groupe</span>
+                      )}
+                    </td>
+                    <td className="px-5 py-3">
+                      {student.schoolLevel ? (
+                        <span className="text-navy-600">{student.schoolLevel}</span>
+                      ) : (
+                        <span className="text-navy-300">—</span>
                       )}
                     </td>
                     <td className="max-w-xs px-5 py-3">

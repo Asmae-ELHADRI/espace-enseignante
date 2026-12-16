@@ -110,6 +110,7 @@ export function buildGroupAttendanceCSV({ groupName, entries, studentsById }) {
       })
       return {
         name: studentsById?.get(studentId)?.fullName ?? 'Élève supprimé',
+        schoolLevel: studentsById?.get(studentId)?.schoolLevel ?? '',
         statusByDate,
       }
     })
@@ -117,7 +118,8 @@ export function buildGroupAttendanceCSV({ groupName, entries, studentsById }) {
 
   const header = [
     'Élève',
-    ...dates.map((date) => formatShortDate(date)),
+    'Degré scolaire',
+    ...dates.map((date, index) => `Séance ${index + 1} (${formatShortDate(date)})`),
     'Présents',
     'Absents',
     'Retards',
@@ -133,7 +135,15 @@ export function buildGroupAttendanceCSV({ groupName, entries, studentsById }) {
     })
     const total = counts.present + counts.absent + counts.late
     const rate = total > 0 ? `${Math.round(((counts.present + counts.late) / total) * 100)} %` : '—'
-    return [student.name, ...cells, counts.present, counts.absent, counts.late, rate]
+    return [
+      student.name,
+      student.schoolLevel || '—',
+      ...cells,
+      counts.present,
+      counts.absent,
+      counts.late,
+      rate,
+    ]
   })
 
   const allRows = [

@@ -11,6 +11,22 @@ export const GROUP_LEVELS = [
   'Autre',
 ]
 
+export const SCHOOL_LEVELS = [
+  '1ère année Primaire',
+  '2e année Primaire',
+  '3e année Primaire',
+  '4e année Primaire',
+  '5e année Primaire',
+  '6e année Primaire',
+  '1ère année Collège',
+  '2e année Collège',
+  '3e année Collège',
+  'Tronc commun',
+  '1ère année Bac',
+  '2e année Bac',
+  'Autre',
+]
+
 export const ATTENDANCE_STATUSES = [
   { value: 'present', label: 'Présent' },
   { value: 'absent', label: 'Absent' },

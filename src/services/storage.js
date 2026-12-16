@@ -83,6 +83,7 @@ function normalizeStudent(raw) {
     id: trimmed(raw.id) || uid(),
     fullName,
     groupId: trimmed(raw.groupId),
+    schoolLevel: trimmed(raw.schoolLevel),
     contact: trimmed(raw.contact),
     createdAt: trimmed(raw.createdAt) || nowISO(),
     updatedAt: trimmed(raw.updatedAt) || nowISO(),
