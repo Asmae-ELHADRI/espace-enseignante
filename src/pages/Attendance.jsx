@@ -1,15 +1,14 @@
 import { useMemo, useState } from 'react'
 import {
-  CalendarDays,
+  CalendarPlus,
   CheckCheck,
   ClipboardCheck,
   Download,
   FolderOpen,
-  Save,
   Trash2,
+  UserPlus,
   Users,
 } from 'lucide-react'
-import Badge from '@/components/Badge'
 import Button from '@/components/Button'
 import { Card, CardHeader } from '@/components/Card'
 import EmptyState from '@/components/EmptyState'
@@ -19,51 +18,13 @@ import { useConfirm } from '@/hooks/useConfirm'
 import { useData } from '@/hooks/useData'
 import { useToast } from '@/hooks/useToast'
 import { ATTENDANCE_STATUSES } from '@/lib/constants'
-import { cn, formatDate, initials, todayISO } from '@/lib/utils'
-import { exportAttendanceCSV, exportGroupAttendanceCSV } from '@/services/exportService'
+import { cn, formatShortDate, initials, todayISO } from '@/lib/utils'
+import { exportGroupAttendanceCSV } from '@/services/exportService'
 
-const ACTIVE_STATUS_CLASSES = {
-  present: 'bg-emerald-600 text-white shadow-sm',
-  absent: 'bg-red-600 text-white shadow-sm',
-  late: 'bg-amber-500 text-white shadow-sm',
-}
-
-function buildStatuses(groupId, date, entry, groupStudents) {
-  if (!groupId || !date) return {}
-  const next = {}
-  groupStudents.forEach((student) => {
-    const record = entry?.records.find((item) => item.studentId === student.id)
-    next[student.id] = record?.status ?? 'present'
-  })
-  return next
-}
-
-function StatusToggle({ value, onChange, studentName }) {
-  return (
-    <div
-      role="group"
-      aria-label={`Statut de ${studentName}`}
-      className="inline-flex rounded-lg border border-line bg-white p-0.5"
-    >
-      {ATTENDANCE_STATUSES.map((status) => {
-        const active = value === status.value
-        return (
-          <button
-            key={status.value}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(status.value)}
-            className={cn(
-              'rounded-md px-2.5 py-1 text-xs font-medium transition',
-              active ? ACTIVE_STATUS_CLASSES[status.value] : 'text-navy-400 hover:bg-navy-50',
-            )}
-          >
-            {status.label}
-          </button>
-        )
-      })}
-    </div>
-  )
+const STATUS_SELECT_CLASSES = {
+  present: 'border-emerald-300 bg-emerald-50 text-emerald-700',
+  absent: 'border-red-300 bg-red-50 text-red-700',
+  late: 'border-amber-300 bg-amber-50 text-amber-700',
 }
 
 export default function Attendance() {
@@ -78,8 +39,7 @@ export default function Attendance() {
   )
 
   const [selectedGroupId, setSelectedGroupId] = useState('')
-  const [date, setDate] = useState(todayISO())
-  const [historyFilter, setHistoryFilter] = useState('')
+  const [newDate, setNewDate] = useState(todayISO())
 
   const studentsById = useMemo(
     () => new Map(students.map((student) => [student.id, student])),
@@ -87,198 +47,204 @@ export default function Attendance() {
   )
 
   const groupStudents = useMemo(
-    () => students.filter((student) => student.groupId === selectedGroupId),
+    () =>
+      students
+        .filter((student) => student.groupId === selectedGroupId)
+        .sort((a, b) => a.fullName.localeCompare(b.fullName, 'fr')),
     [students, selectedGroupId],
   )
 
-  const existingEntry = useMemo(
+  const groupEntries = useMemo(
     () =>
-      attendance.find((entry) => entry.groupId === selectedGroupId && entry.date === date) ?? null,
-    [attendance, selectedGroupId, date],
+      attendance
+        .filter((entry) => entry.groupId === selectedGroupId)
+        .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)),
+    [attendance, selectedGroupId],
   )
 
-  // Synchronise la feuille de saisie lorsque le groupe, la date ou les élèves changent.
-  const statusSignature = [
-    selectedGroupId,
-    date,
-    existingEntry?.updatedAt ?? '',
-    groupStudents.map((student) => student.id).join(','),
-  ].join('|')
-  const [lastSignature, setLastSignature] = useState(statusSignature)
-  const [statuses, setStatuses] = useState(() =>
-    buildStatuses(selectedGroupId, date, existingEntry, groupStudents),
-  )
+  const entryByDate = useMemo(() => {
+    const map = new Map()
+    groupEntries.forEach((entry) => map.set(entry.date, entry))
+    return map
+  }, [groupEntries])
 
-  if (lastSignature !== statusSignature) {
-    setLastSignature(statusSignature)
-    setStatuses(buildStatuses(selectedGroupId, date, existingEntry, groupStudents))
+  const dates = useMemo(() => groupEntries.map((entry) => entry.date), [groupEntries])
+
+  const statusAt = (date, studentId) => {
+    const record = entryByDate.get(date)?.records.find((item) => item.studentId === studentId)
+    return record?.status ?? 'present'
   }
 
-  const stats = useMemo(() => {
-    const values = groupStudents.map((student) => statuses[student.id] ?? 'present')
-    const present = values.filter((status) => status === 'present').length
-    const late = values.filter((status) => status === 'late').length
-    const absent = values.filter((status) => status === 'absent').length
-    const total = values.length
-    const rate = total > 0 ? Math.round(((present + late) / total) * 100) : 0
-    return { present, late, absent, total, rate }
-  }, [groupStudents, statuses])
-
-  const history = useMemo(() => {
-    return [...attendance]
-      .filter((entry) => (historyFilter ? entry.groupId === historyFilter : true))
-      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
-  }, [attendance, historyFilter])
-
-  const canSave = Boolean(selectedGroupId && date && groupStudents.length > 0)
-
-  const setAll = (status) => {
-    const next = {}
+  const studentTotals = useMemo(() => {
+    const map = new Map()
     groupStudents.forEach((student) => {
-      next[student.id] = status
+      const counts = { present: 0, absent: 0, late: 0 }
+      groupEntries.forEach((entry) => {
+        const record = entry.records.find((item) => item.studentId === student.id)
+        const status = record?.status ?? 'present'
+        if (counts[status] !== undefined) counts[status] += 1
+      })
+      const total = counts.present + counts.absent + counts.late
+      map.set(student.id, {
+        ...counts,
+        total,
+        rate: total > 0 ? Math.round(((counts.present + counts.late) / total) * 100) : 0,
+      })
     })
-    setStatuses(next)
-  }
+    return map
+  }, [groupStudents, groupEntries])
 
-  const handleSave = () => {
+  const groupTotals = useMemo(() => {
+    let present = 0
+    let absent = 0
+    let late = 0
+    studentTotals.forEach((count) => {
+      present += count.present
+      absent += count.absent
+      late += count.late
+    })
+    const total = present + absent + late
+    return {
+      present,
+      absent,
+      late,
+      total,
+      rate: total > 0 ? Math.round(((present + late) / total) * 100) : 0,
+      sessions: dates.length,
+    }
+  }, [studentTotals, dates])
+
+  const handleAddSession = () => {
     if (!selectedGroupId) {
       toast.error('Sélectionnez d’abord un groupe.')
-      return
-    }
-    if (!date) {
-      toast.error('Sélectionnez une date de séance.')
       return
     }
     if (groupStudents.length === 0) {
       toast.error('Ce groupe ne contient aucun élève.')
       return
     }
-    const records = groupStudents.map((student) => ({
-      studentId: student.id,
-      status: statuses[student.id] ?? 'present',
-    }))
-    const result = saveAttendance(selectedGroupId, date, records)
-    toast.success(
-      result.created
-        ? 'Présences enregistrées avec succès.'
-        : 'Présences mises à jour avec succès.',
+    if (!newDate) {
+      toast.error('Choisissez une date pour la nouvelle séance.')
+      return
+    }
+    if (entryByDate.has(newDate)) {
+      toast.error('Une séance existe déjà à cette date pour ce groupe.')
+      return
+    }
+    saveAttendance(
+      selectedGroupId,
+      newDate,
+      groupStudents.map((student) => ({ studentId: student.id, status: 'present' })),
     )
+    toast.success(`Séance du ${formatShortDate(newDate)} ajoutée.`)
   }
 
-  const buildRows = (entry) =>
-    entry.records.map((record) => ({
-      studentName: studentsById.get(record.studentId)?.fullName ?? 'Élève supprimé',
-      status: record.status,
-    }))
-
-  const handleExportCurrent = () => {
-    if (!selectedGroupId || groupStudents.length === 0) {
-      toast.error('Aucune feuille de présence à exporter.')
-      return
-    }
-    exportAttendanceCSV({
-      groupName: groupNameById.get(selectedGroupId) ?? 'groupe',
-      date,
-      rows: groupStudents.map((student) => ({
-        studentName: student.fullName,
-        status: statuses[student.id] ?? 'present',
+  const handleCellChange = (date, studentId, status) => {
+    const entry = entryByDate.get(date)
+    const known = new Set(groupStudents.map((student) => student.id))
+    const kept = entry ? entry.records.filter((record) => !known.has(record.studentId)) : []
+    const records = [
+      ...groupStudents.map((student) => ({
+        studentId: student.id,
+        status: student.id === studentId ? status : statusAt(date, student.id),
       })),
-    })
-    toast.success('Export CSV de la feuille en cours généré.')
+      ...kept,
+    ]
+    saveAttendance(selectedGroupId, date, records)
   }
 
-  const handleExportEntry = (entry) => {
-    exportAttendanceCSV({
-      groupName: groupNameById.get(entry.groupId) ?? 'groupe',
-      date: entry.date,
-      rows: buildRows(entry),
-    })
-    toast.success('Export CSV généré.')
-  }
-
-  const handleExportGroup = () => {
-    if (!historyFilter) {
-      toast.error('Sélectionnez d’abord un groupe à exporter.')
-      return
-    }
-    const entries = attendance.filter((entry) => entry.groupId === historyFilter)
-    if (entries.length === 0) {
-      toast.error('Aucune feuille de présence à exporter pour ce groupe.')
-      return
-    }
-    exportGroupAttendanceCSV({
-      groupName: groupNameById.get(historyFilter) ?? 'groupe',
-      entries,
-      studentsById,
-    })
-    toast.success('Rapport de présences du groupe exporté (CSV).')
-  }
-
-  const handleLoadEntry = (entry) => {
-    setSelectedGroupId(entry.groupId)
-    setDate(entry.date)
-    toast.info('Feuille de présence chargée pour modification.')
-  }
-
-  const handleDeleteEntry = async (entry) => {
-    const groupName = groupNameById.get(entry.groupId) ?? 'Groupe supprimé'
+  const handleDeleteSession = async (date) => {
+    const entry = entryByDate.get(date)
+    if (!entry) return
+    const groupName = groupNameById.get(selectedGroupId) ?? 'ce groupe'
     const accepted = await confirm({
-      title: 'Supprimer la feuille de présence',
-      message: `Les présences du ${formatDate(entry.date)} pour « ${groupName} » seront définitivement supprimées.`,
+      title: 'Supprimer la séance',
+      message: `La séance du ${formatShortDate(date)} pour « ${groupName} » sera définitivement supprimée.`,
       confirmLabel: 'Supprimer',
     })
     if (!accepted) return
     deleteAttendance(entry.id)
-    toast.success('Feuille de présence supprimée.')
+    toast.success('Séance supprimée.')
   }
 
-  const entryStats = (entry) => {
-    const present = entry.records.filter((record) => record.status === 'present').length
-    const late = entry.records.filter((record) => record.status === 'late').length
-    const absent = entry.records.filter((record) => record.status === 'absent').length
-    const total = entry.records.length
-    const rate = total > 0 ? Math.round(((present + late) / total) * 100) : 0
-    return { present, late, absent, total, rate }
+  const handleExportGroup = () => {
+    if (!selectedGroupId) {
+      toast.error('Sélectionnez d’abord un groupe.')
+      return
+    }
+    if (groupEntries.length === 0) {
+      toast.error('Aucune séance à exporter pour ce groupe.')
+      return
+    }
+    exportGroupAttendanceCSV({
+      groupName: groupNameById.get(selectedGroupId) ?? 'groupe',
+      entries: groupEntries,
+      studentsById,
+    })
+    toast.success('Fichier CSV du groupe exporté (toutes les séances).')
   }
+
+  const ready = Boolean(selectedGroupId && groupStudents.length > 0)
+  const hasSessions = dates.length > 0
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Présences"
-        description="Enregistrez et consultez l’assiduité des élèves par groupe et par séance."
+        description="Une seule liste par groupe : ajoutez les séances et pointez les élèves, puis exportez le tout en un seul fichier."
       />
 
       <Card>
         <CardHeader
-          title="Feuille de présence"
-          description="Sélectionnez un groupe et une date, puis renseignez le statut de chaque élève."
+          title="Groupe"
+          description="Sélectionnez un groupe, ajoutez une séance, ou exportez toutes les présences du groupe."
         />
-        <div className="grid gap-4 p-5 sm:grid-cols-2">
-          <label className="space-y-1.5">
-            <span className="block text-sm font-medium text-navy-700">Groupe</span>
-            <select
-              value={selectedGroupId}
-              onChange={(event) => setSelectedGroupId(event.target.value)}
-              className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-navy-800 focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20 focus:outline-none"
-            >
-              <option value="">Sélectionner un groupe</option>
-              {sortedGroups.map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.name}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className="grid gap-4 p-5 lg:grid-cols-[1fr_auto]">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="space-y-1.5">
+              <span className="block text-sm font-medium text-navy-700">Groupe</span>
+              <select
+                value={selectedGroupId}
+                onChange={(event) => setSelectedGroupId(event.target.value)}
+                className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-navy-800 focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20 focus:outline-none"
+              >
+                <option value="">Sélectionner un groupe</option>
+                {sortedGroups.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.name}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          <label className="space-y-1.5">
-            <span className="block text-sm font-medium text-navy-700">Date de la séance</span>
-            <input
-              type="date"
-              value={date}
-              onChange={(event) => setDate(event.target.value)}
-              className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-navy-800 focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20 focus:outline-none"
-            />
-          </label>
+            <label className="space-y-1.5">
+              <span className="block text-sm font-medium text-navy-700">Nouvelle séance</span>
+              <input
+                type="date"
+                value={newDate}
+                onChange={(event) => setNewDate(event.target.value)}
+                className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-navy-800 focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20 focus:outline-none"
+              />
+            </label>
+          </div>
+
+          <div className="flex flex-wrap items-end gap-2">
+            <Button
+              icon={CalendarPlus}
+              onClick={handleAddSession}
+              disabled={!ready || !newDate}
+            >
+              Ajouter la séance
+            </Button>
+            <Button
+              variant="secondary"
+              icon={Download}
+              onClick={handleExportGroup}
+              disabled={!selectedGroupId || !hasSessions}
+            >
+              Exporter le groupe (CSV)
+            </Button>
+          </div>
         </div>
       </Card>
 
@@ -292,218 +258,143 @@ export default function Attendance() {
         <EmptyState
           icon={ClipboardCheck}
           title="Sélectionnez un groupe"
-          description="Choisissez un groupe et une date pour afficher la liste des élèves à pointer."
+          description="Choisissez un groupe pour afficher la liste unique de ses séances et de ses élèves."
         />
       ) : groupStudents.length === 0 ? (
         <EmptyState
-          icon={Users}
+          icon={UserPlus}
           title="Ce groupe ne contient aucun élève"
           description="Ajoutez des élèves à ce groupe depuis la page « Étudiants » avant de saisir les présences."
         />
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard icon={Users} label="Élèves du groupe" value={stats.total} tone="navy" />
             <StatCard
-              icon={ClipboardCheck}
-              label="Présents"
-              value={stats.present}
-              tone="emerald"
+              icon={Users}
+              label="Élèves du groupe"
+              value={groupStudents.length}
+              tone="navy"
             />
             <StatCard
-              icon={CalendarDays}
-              label="Absents / retards"
-              value={stats.absent + stats.late}
-              hint={`${stats.absent} absent(s), ${stats.late} retard(s)`}
-              tone="amber"
+              icon={CalendarPlus}
+              label="Séances enregistrées"
+              value={groupTotals.sessions}
+              tone="accent"
+            />
+            <StatCard
+              icon={ClipboardCheck}
+              label="Présents (cumul)"
+              value={groupTotals.present}
+              hint={`${groupTotals.absent} absent(s), ${groupTotals.late} retard(s)`}
+              tone="emerald"
             />
             <StatCard
               icon={CheckCheck}
               label="Taux de présence"
-              value={`${stats.rate} %`}
+              value={`${groupTotals.rate} %`}
               hint="Présents et retards inclus"
-              tone="accent"
+              tone="amber"
             />
           </div>
 
-          <Card className="overflow-hidden">
-            <CardHeader
-              title={`${groupNameById.get(selectedGroupId) ?? 'Groupe'} — ${formatDate(date)}`}
-              description={
-                existingEntry
-                  ? 'Une feuille de présence existe déjà pour cette date. Vous pouvez la modifier.'
-                  : 'Aucune présence enregistrée pour cette date.'
-              }
-              actions={
-                <>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    icon={CheckCheck}
-                    onClick={() => setAll('present')}
-                  >
-                    Tout présent
-                  </Button>
-                  <Button variant="secondary" size="sm" icon={Download} onClick={handleExportCurrent}>
-                    Exporter CSV
-                  </Button>
-                  <Button size="sm" icon={Save} onClick={handleSave} disabled={!canSave}>
-                    {existingEntry ? 'Mettre à jour' : 'Enregistrer'}
-                  </Button>
-                </>
-              }
+          {!hasSessions ? (
+            <EmptyState
+              icon={CalendarPlus}
+              title="Aucune séance enregistrée"
+              description="Choisissez une date ci-dessus puis cliquez sur « Ajouter la séance » pour créer la première colonne."
             />
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[560px] border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-line bg-navy-50/60 text-left text-xs font-semibold tracking-wide text-navy-400 uppercase">
-                    <th className="px-5 py-3">Élève</th>
-                    <th className="px-5 py-3">Statut de présence</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {groupStudents.map((student) => (
-                    <tr key={student.id} className="transition hover:bg-navy-50/40">
-                      <td className="px-5 py-3">
-                        <div className="flex items-center gap-3">
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy-50 text-xs font-semibold text-navy-600">
-                            {initials(student.fullName)}
-                          </span>
-                          <span className="font-medium text-navy-800">{student.fullName}</span>
-                        </div>
-                      </td>
-                      <td className="px-5 py-3">
-                        <StatusToggle
-                          value={statuses[student.id] ?? 'present'}
-                          studentName={student.fullName}
-                          onChange={(status) =>
-                            setStatuses((prev) => ({ ...prev, [student.id]: status }))
-                          }
-                        />
-                      </td>
+          ) : (
+            <Card className="overflow-hidden">
+              <CardHeader
+                title={`${groupNameById.get(selectedGroupId) ?? 'Groupe'} — ${groupTotals.sessions} séance${groupTotals.sessions > 1 ? 's' : ''}`}
+                description="Chaque colonne est une séance. Modifiez le statut directement dans la liste."
+              />
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-line bg-navy-50/60 text-xs font-semibold tracking-wide text-navy-400 uppercase">
+                      <th className="sticky left-0 z-10 bg-navy-50/60 px-5 py-3 text-left">Élève</th>
+                      {dates.map((date, index) => (
+                        <th key={date} className="px-3 py-3 text-center align-bottom">
+                          <div className="flex flex-col items-center gap-1">
+                            <span>Séance {index + 1}</span>
+                            <span className="text-[10px] font-normal tracking-normal text-navy-300 normal-case">
+                              {formatShortDate(date)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteSession(date)}
+                              className="text-navy-300 transition hover:text-red-600"
+                              aria-label={`Supprimer la séance du ${formatShortDate(date)}`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </th>
+                      ))}
+                      <th className="px-3 py-3 text-center">Présents</th>
+                      <th className="px-3 py-3 text-center">Absents</th>
+                      <th className="px-3 py-3 text-center">Retards</th>
+                      <th className="px-3 py-3 text-center">Taux</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {groupStudents.map((student) => {
+                      const totals = studentTotals.get(student.id)
+                      return (
+                        <tr key={student.id} className="transition hover:bg-navy-50/40">
+                          <td className="sticky left-0 z-10 bg-white px-5 py-3">
+                            <div className="flex items-center gap-3">
+                              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy-50 text-xs font-semibold text-navy-600">
+                                {initials(student.fullName)}
+                              </span>
+                              <span className="font-medium whitespace-nowrap text-navy-800">
+                                {student.fullName}
+                              </span>
+                            </div>
+                          </td>
+                          {dates.map((date) => {
+                            const status = statusAt(date, student.id)
+                            return (
+                              <td key={date} className="px-3 py-2 text-center">
+                                <select
+                                  value={status}
+                                  onChange={(event) =>
+                                    handleCellChange(date, student.id, event.target.value)
+                                  }
+                                  aria-label={`Statut de ${student.fullName} — séance du ${formatShortDate(date)}`}
+                                  className={cn(
+                                    'rounded-md border px-1.5 py-1 text-xs focus:ring-2 focus:ring-accent-500/20 focus:outline-none',
+                                    STATUS_SELECT_CLASSES[status],
+                                  )}
+                                >
+                                  {ATTENDANCE_STATUSES.map((option) => (
+                                    <option key={option.value} value={option.value}>
+                                      {option.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              </td>
+                            )
+                          })}
+                          <td className="px-3 py-3 text-center text-emerald-700">
+                            {totals.present}
+                          </td>
+                          <td className="px-3 py-3 text-center text-red-600">{totals.absent}</td>
+                          <td className="px-3 py-3 text-center text-amber-600">{totals.late}</td>
+                          <td className="px-3 py-3 text-center font-medium text-navy-700">
+                            {totals.rate} %
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
         </>
       )}
-
-      <Card>
-        <CardHeader
-          title="Historique des présences"
-          description="Toutes les feuilles enregistrées, de la plus récente à la plus ancienne."
-          actions={
-            <>
-              <select
-                value={historyFilter}
-                onChange={(event) => setHistoryFilter(event.target.value)}
-                className="rounded-lg border border-line bg-white px-3 py-1.5 text-sm text-navy-700 focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20 focus:outline-none"
-                aria-label="Filtrer l’historique par groupe"
-              >
-                <option value="">Tous les groupes</option>
-                {sortedGroups.map((group) => (
-                  <option key={group.id} value={group.id}>
-                    {group.name}
-                  </option>
-                ))}
-              </select>
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={Download}
-                onClick={handleExportGroup}
-                disabled={!historyFilter}
-              >
-                Exporter le groupe
-              </Button>
-            </>
-          }
-        />
-
-        {history.length === 0 ? (
-          <div className="p-5">
-            <EmptyState
-              icon={CalendarDays}
-              title="Aucune présence enregistrée"
-              description="Les feuilles de présence que vous enregistrez apparaîtront ici."
-            />
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-line bg-navy-50/60 text-left text-xs font-semibold tracking-wide text-navy-400 uppercase">
-                  <th className="px-5 py-3">Date</th>
-                  <th className="px-5 py-3">Groupe</th>
-                  <th className="px-5 py-3">Présents</th>
-                  <th className="px-5 py-3">Absents</th>
-                  <th className="px-5 py-3">Retards</th>
-                  <th className="px-5 py-3">Taux</th>
-                  <th className="px-5 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {history.map((entry) => {
-                  const { present, absent, late, rate } = entryStats(entry)
-                  const groupName = groupNameById.get(entry.groupId)
-                  return (
-                    <tr key={entry.id} className="transition hover:bg-navy-50/40">
-                      <td className="px-5 py-3 font-medium text-navy-800">
-                        {formatDate(entry.date)}
-                      </td>
-                      <td className="px-5 py-3">
-                        {groupName ? (
-                          <Badge className="border-accent-200 bg-accent-50 text-accent-700">
-                            {groupName}
-                          </Badge>
-                        ) : (
-                          <span className="text-navy-300">Groupe supprimé</span>
-                        )}
-                      </td>
-                      <td className="px-5 py-3 text-emerald-700">{present}</td>
-                      <td className="px-5 py-3 text-red-600">{absent}</td>
-                      <td className="px-5 py-3 text-amber-600">{late}</td>
-                      <td className="px-5 py-3 font-medium text-navy-700">{rate} %</td>
-                      <td className="px-5 py-3">
-                        <div className="flex justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleLoadEntry(entry)}
-                          >
-                            Modifier
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            icon={Download}
-                            onClick={() => handleExportEntry(entry)}
-                            aria-label={`Exporter les présences du ${formatDate(entry.date)}`}
-                          >
-                            CSV
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            icon={Trash2}
-                            onClick={() => handleDeleteEntry(entry)}
-                            className="text-red-600 hover:bg-red-50"
-                            aria-label={`Supprimer les présences du ${formatDate(entry.date)}`}
-                          >
-                            Supprimer
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
     </div>
   )
 }

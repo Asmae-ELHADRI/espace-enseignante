@@ -57,29 +57,6 @@ function csvCell(value) {
   return `"${String(value ?? '').replace(/"/g, '""')}"`
 }
 
-export function buildAttendanceCSV({ groupName, date, rows }) {
-  const header = ['Groupe', 'Date', 'Élève', 'Statut']
-  const lines = rows.map((row) => [
-    groupName,
-    date,
-    row.studentName,
-    ATTENDANCE_STATUS_MAP[row.status]?.label ?? row.status,
-  ])
-  const allRows = [header, ...lines]
-  // BOM + point-virgule : compatible avec Excel en configuration française.
-  return `\uFEFF${allRows.map((cells) => cells.map(csvCell).join(';')).join('\r\n')}`
-}
-
-export function exportAttendanceCSV({ groupName, date, rows }) {
-  const csv = buildAttendanceCSV({ groupName, date, rows })
-  const safeGroup = groupName.replace(/[^\w-]+/g, '-').toLowerCase()
-  downloadFile(
-    `presences-${safeGroup}-${date || todayISO()}.csv`,
-    csv,
-    'text/csv;charset=utf-8;',
-  )
-}
-
 /**
  * Rapport de présences d'un groupe : une colonne par séance, un récapitulatif
  * par élève (présents, absents, retards, taux). Destiné à l'administrateur.
