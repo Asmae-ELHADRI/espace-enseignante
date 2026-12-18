@@ -5,7 +5,9 @@ export default function PageHeader({ title, description, children }) {
         <h1 className="text-xl font-semibold tracking-tight text-navy-800 sm:text-2xl">
           {title}
         </h1>
-        {description ? <p className="mt-1 text-sm text-navy-400">{description}</p> : null}
+        {description ? (
+          <p className="mt-1 max-w-2xl text-sm text-navy-400">{description}</p>
+        ) : null}
       </div>
       {children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null}
     </div>

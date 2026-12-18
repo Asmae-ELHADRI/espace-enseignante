@@ -40,20 +40,22 @@ export default function Modal({
         type="button"
         aria-label="Fermer la fenêtre"
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-navy-950/45 backdrop-blur-[2px]"
+        className="animate-fade-in absolute inset-0 cursor-default bg-navy-950/50 backdrop-blur-sm"
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
         className={cn(
-          'relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl border border-line bg-white shadow-2xl sm:rounded-2xl',
+          'animate-scale-in relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-line bg-white shadow-float sm:rounded-3xl',
           SIZES[size],
         )}
       >
         <header className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
           <div className="min-w-0">
-            <h2 className="truncate text-base font-semibold text-navy-800">{title}</h2>
+            <h2 className="truncate text-base font-semibold tracking-tight text-navy-800">
+              {title}
+            </h2>
             {description ? (
               <p className="mt-0.5 text-sm text-navy-400">{description}</p>
             ) : null}
@@ -62,7 +64,7 @@ export default function Modal({
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="-mr-1 shrink-0 rounded-lg p-1.5 text-navy-400 transition hover:bg-navy-50 hover:text-navy-700"
+            className="-mr-1 shrink-0 rounded-xl p-1.5 text-navy-400 transition hover:bg-navy-50 hover:text-navy-700 active:scale-95"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -71,7 +73,7 @@ export default function Modal({
         <div className="flex-1 overflow-y-auto px-5 py-5">{children}</div>
 
         {footer ? (
-          <footer className="flex flex-col-reverse gap-2 border-t border-line bg-navy-50/50 px-5 py-4 sm:flex-row sm:justify-end">
+          <footer className="flex flex-col-reverse gap-2 border-t border-line bg-navy-50/60 px-5 py-4 sm:flex-row sm:justify-end">
             {footer}
           </footer>
         ) : null}

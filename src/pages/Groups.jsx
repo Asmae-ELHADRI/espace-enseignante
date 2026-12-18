@@ -18,7 +18,7 @@ import GroupForm from '@/components/forms/GroupForm'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useData } from '@/hooks/useData'
 import { useToast } from '@/hooks/useToast'
-import { cn, initials } from '@/lib/utils'
+import { initials } from '@/lib/utils'
 
 export default function Groups() {
   const { groups, students, studentCountByGroup, addGroup, updateGroup, deleteGroup } = useData()
@@ -99,34 +99,44 @@ export default function Groups() {
         />
       ) : (
         <>
-          <p className="text-sm text-navy-400">
-            {groups.length} {groups.length > 1 ? 'groupes' : 'groupe'} enregistré
-            {groups.length > 1 ? 's' : ''}
-          </p>
+          <div className="flex items-center gap-2 text-sm text-navy-400">
+            <Badge className="border-accent-200 bg-accent-50 text-accent-700">
+              {groups.length} {groups.length > 1 ? 'groupes' : 'groupe'}
+            </Badge>
+            <span>enregistré{groups.length > 1 ? 's' : ''}</span>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {sortedGroups.map((group) => {
               const count = studentCountByGroup.get(group.id) ?? 0
               return (
-                <Card key={group.id} className="flex flex-col p-5">
+                <Card
+                  key={group.id}
+                  className="group flex flex-col p-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-hover"
+                >
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h2 className="truncate text-base font-semibold text-navy-800">
-                        {group.name}
-                      </h2>
-                      <div className="mt-2 flex flex-wrap items-center gap-2">
-                        {group.level ? (
-                          <Badge className="border-accent-200 bg-accent-50 text-accent-700">
-                            {group.level}
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="brand-gradient flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-xs font-semibold text-white shadow-glow">
+                        {initials(group.name)}
+                      </span>
+                      <div className="min-w-0">
+                        <h2 className="truncate text-base font-semibold tracking-tight text-navy-800">
+                          {group.name}
+                        </h2>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                          {group.level ? (
+                            <Badge className="border-accent-200 bg-accent-50 text-accent-700">
+                              {group.level}
+                            </Badge>
+                          ) : null}
+                          <Badge>
+                            <Users className="h-3 w-3" aria-hidden="true" />
+                            {count} élève{count > 1 ? 's' : ''}
                           </Badge>
-                        ) : null}
-                        <Badge>
-                          <Users className="h-3 w-3" aria-hidden="true" />
-                          {count} élève{count > 1 ? 's' : ''}
-                        </Badge>
+                        </div>
                       </div>
                     </div>
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy-50 text-navy-600">
-                      <GraduationCap className="h-5 w-5" aria-hidden="true" />
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-navy-50 text-navy-500 transition group-hover:bg-accent-50 group-hover:text-accent-600">
+                      <GraduationCap className="h-4 w-4" aria-hidden="true" />
                     </span>
                   </div>
 
@@ -141,12 +151,10 @@ export default function Groups() {
                   ) : null}
 
                   {group.description ? (
-                    <p className="mt-3 line-clamp-3 text-sm text-navy-400">
-                      {group.description}
-                    </p>
+                    <p className="mt-3 line-clamp-3 text-sm text-navy-400">{group.description}</p>
                   ) : null}
 
-                  <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
+                  <div className="mt-5 flex flex-wrap gap-1.5 border-t border-line pt-4">
                     <Button
                       variant="subtle"
                       size="sm"
@@ -155,12 +163,7 @@ export default function Groups() {
                     >
                       Voir les élèves
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      icon={Pencil}
-                      onClick={() => openEdit(group)}
-                    >
+                    <Button variant="ghost" size="sm" icon={Pencil} onClick={() => openEdit(group)}>
                       Modifier
                     </Button>
                     <Button
@@ -223,17 +226,11 @@ export default function Groups() {
           <ul className="divide-y divide-line">
             {groupStudents.map((student) => (
               <li key={student.id} className="flex items-center gap-3 py-3">
-                <span
-                  className={cn(
-                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy-50 text-xs font-semibold text-navy-600',
-                  )}
-                >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy-50 text-xs font-semibold text-navy-600">
                   {initials(student.fullName)}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-navy-800">
-                    {student.fullName}
-                  </p>
+                  <p className="truncate text-sm font-medium text-navy-800">{student.fullName}</p>
                   {student.contact ? (
                     <p className="truncate text-xs text-navy-400">{student.contact}</p>
                   ) : null}

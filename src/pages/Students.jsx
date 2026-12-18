@@ -1,5 +1,14 @@
 import { useMemo, useState } from 'react'
-import { GraduationCap, Pencil, Plus, Search, Trash2, UserPlus, X } from 'lucide-react'
+import {
+  ChevronDown,
+  GraduationCap,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  UserPlus,
+  X,
+} from 'lucide-react'
 import Badge from '@/components/Badge'
 import Button from '@/components/Button'
 import { Card } from '@/components/Card'
@@ -94,7 +103,7 @@ export default function Students() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-navy-300"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-navy-300"
               aria-hidden="true"
             />
             <input
@@ -103,22 +112,28 @@ export default function Students() {
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Rechercher un élève par nom…"
               aria-label="Rechercher un élève"
-              className="w-full rounded-lg border border-line bg-white py-2 pr-3 pl-9 text-sm text-navy-800 placeholder:text-navy-300 focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-white py-2.5 pr-3 pl-10 text-sm text-navy-800 transition placeholder:text-navy-300 focus:border-accent-500 focus:ring-4 focus:ring-accent-500/15 focus:outline-none"
             />
           </div>
-          <select
-            value={groupFilter}
-            onChange={(event) => setGroupFilter(event.target.value)}
-            aria-label="Filtrer par groupe"
-            className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-navy-700 focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20 focus:outline-none sm:w-64"
-          >
-            <option value="">Tous les groupes</option>
-            {sortedGroups.map((group) => (
-              <option key={group.id} value={group.id}>
-                {group.name}
-              </option>
-            ))}
-          </select>
+          <div className="relative sm:w-64">
+            <select
+              value={groupFilter}
+              onChange={(event) => setGroupFilter(event.target.value)}
+              aria-label="Filtrer par groupe"
+              className="w-full appearance-none rounded-xl border border-line bg-white py-2.5 pr-10 pl-3.5 text-sm text-navy-700 transition focus:border-accent-500 focus:ring-4 focus:ring-accent-500/15 focus:outline-none"
+            >
+              <option value="">Tous les groupes</option>
+              {sortedGroups.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-navy-400"
+              aria-hidden="true"
+            />
+          </div>
           {hasFilters ? (
             <Button variant="ghost" size="sm" icon={X} onClick={resetFilters}>
               Réinitialiser
@@ -160,7 +175,7 @@ export default function Students() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] border-collapse text-sm">
               <thead>
-                <tr className="border-b border-line bg-navy-50/60 text-left text-xs font-semibold tracking-wide text-navy-400 uppercase">
+                <tr className="border-b border-line bg-navy-50/70 text-left text-[11px] font-semibold tracking-wide text-navy-400 uppercase">
                   <th className="px-5 py-3">Élève</th>
                   <th className="px-5 py-3">Groupe</th>
                   <th className="px-5 py-3">Degré scolaire</th>
@@ -170,10 +185,10 @@ export default function Students() {
               </thead>
               <tbody className="divide-y divide-line">
                 {filteredStudents.map((student) => (
-                  <tr key={student.id} className="transition hover:bg-navy-50/40">
+                  <tr key={student.id} className="transition hover:bg-navy-50/50">
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-3">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy-50 text-xs font-semibold text-navy-600">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-navy-100 to-navy-200 text-xs font-semibold text-navy-700">
                           {initials(student.fullName)}
                         </span>
                         <span className="font-medium text-navy-800">{student.fullName}</span>
@@ -197,9 +212,7 @@ export default function Students() {
                       )}
                     </td>
                     <td className="max-w-xs px-5 py-3">
-                      <span className="block truncate text-navy-500">
-                        {student.contact || '—'}
-                      </span>
+                      <span className="block truncate text-navy-500">{student.contact || '—'}</span>
                     </td>
                     <td className="px-5 py-3">
                       <div className="flex justify-end gap-1">

@@ -16,7 +16,7 @@ import { useConfirm } from '@/hooks/useConfirm'
 import { useData } from '@/hooks/useData'
 import { useToast } from '@/hooks/useToast'
 import { getBackupStatus } from '@/lib/backup'
-import { formatDateTime } from '@/lib/utils'
+import { cn, formatDateTime } from '@/lib/utils'
 import { exportBackupToFile, readJSONFile } from '@/services/exportService'
 import { validateBackup } from '@/services/storage'
 
@@ -108,20 +108,23 @@ export default function DataManagement() {
         <Card className="p-5">
           <div className="flex items-start gap-3">
             <span
-              className={
+              className={cn(
+                'flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ring-1',
                 backup.needed
-                  ? 'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600'
-                  : 'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600'
-              }
+                  ? 'bg-amber-50 text-amber-600 ring-amber-100'
+                  : 'bg-emerald-50 text-emerald-600 ring-emerald-100',
+              )}
             >
               {backup.needed ? (
-                <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+                <AlertTriangle className="h-[22px] w-[22px]" aria-hidden="true" />
               ) : (
-                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                <CheckCircle2 className="h-[22px] w-[22px]" aria-hidden="true" />
               )}
             </span>
-            <div>
-              <p className="text-sm font-semibold text-navy-800">État de la sauvegarde</p>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold tracking-tight text-navy-800">
+                État de la sauvegarde
+              </p>
               <p className="mt-1 text-sm text-navy-500">{backup.message}</p>
               <p className="mt-1 text-xs text-navy-400">
                 Dernière sauvegarde exportée : {formatDateTime(meta.lastBackupAt)}
@@ -132,16 +135,18 @@ export default function DataManagement() {
 
         <Card className="p-5">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-700">
-              <HardDrive className="h-5 w-5" aria-hidden="true" />
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent-50 text-accent-700 ring-1 ring-accent-100">
+              <HardDrive className="h-[22px] w-[22px]" aria-hidden="true" />
             </span>
-            <div>
-              <p className="text-sm font-semibold text-navy-800">Données enregistrées</p>
-              <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-sm text-navy-500">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold tracking-tight text-navy-800">
+                Données enregistrées
+              </p>
+              <div className="mt-2 space-y-1 text-sm">
                 {summaryItems.map((item) => (
                   <p key={item.label} className="flex items-center justify-between gap-3">
-                    <span>{item.label}</span>
-                    <span className="font-semibold text-navy-800">{item.value}</span>
+                    <span className="text-navy-500">{item.label}</span>
+                    <span className="font-semibold text-navy-800 tabular-nums">{item.value}</span>
                   </p>
                 ))}
               </div>
@@ -155,6 +160,7 @@ export default function DataManagement() {
 
       <Card>
         <CardHeader
+          icon={DatabaseBackup}
           title="Sauvegarder et restaurer"
           description="Exportez régulièrement une sauvegarde pour ne pas perdre vos données."
         />
@@ -179,8 +185,12 @@ export default function DataManagement() {
       </Card>
 
       {importErrors.length > 0 ? (
-        <Card className="border-red-200">
-          <CardHeader title="Erreurs détectées dans le fichier importé" />
+        <Card className="border-red-200 bg-red-50/40">
+          <CardHeader
+            icon={AlertTriangle}
+            title="Erreurs détectées dans le fichier importé"
+            description="Aucune donnée n’a été modifiée."
+          />
           <ul className="list-disc space-y-1 p-5 pl-9 text-sm text-red-700">
             {importErrors.map((error) => (
               <li key={error}>{error}</li>
@@ -191,22 +201,23 @@ export default function DataManagement() {
 
       <Card>
         <CardHeader
+          icon={ShieldCheck}
           title="À propos du stockage local"
           description="Informations importantes sur la conservation de vos données."
         />
         <div className="space-y-3 p-5 text-sm text-navy-500">
-          <p className="flex gap-2">
+          <p className="flex gap-2.5">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-600" aria-hidden="true" />
             Vos données sont enregistrées uniquement dans le stockage local (LocalStorage) de ce
             navigateur, sur cet appareil. Aucune information n’est envoyée sur Internet.
           </p>
-          <p className="flex gap-2">
+          <p className="flex gap-2.5">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
             Le stockage local peut être effacé si vous videz le cache du navigateur, utilisez le
             mode navigation privée ou changez d’appareil ou de profil de navigateur. Les données ne
             sont pas synchronisées entre appareils.
           </p>
-          <p className="flex gap-2">
+          <p className="flex gap-2.5">
             <DatabaseBackup className="mt-0.5 h-4 w-4 shrink-0 text-accent-600" aria-hidden="true" />
             Pour éviter toute perte, exportez régulièrement une sauvegarde JSON et conservez-la dans
             un endroit sûr (clé USB, espace personnel). Vous pourrez la réimporter à tout moment.

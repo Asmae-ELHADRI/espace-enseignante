@@ -1,14 +1,15 @@
+import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const CONTROL_BASE =
-  'w-full rounded-lg border bg-white px-3 py-2 text-sm text-navy-800 transition placeholder:text-navy-300 focus:outline-none focus:ring-2 disabled:bg-navy-50 disabled:text-navy-400'
+  'w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-navy-800 transition placeholder:text-navy-300 focus:outline-none focus:ring-4 disabled:bg-navy-50 disabled:text-navy-400'
 
 function controlClasses(invalid, className) {
   return cn(
     CONTROL_BASE,
     invalid
-      ? 'border-red-300 focus:border-red-400 focus:ring-red-500/20'
-      : 'border-line focus:border-accent-500 focus:ring-accent-500/20',
+      ? 'border-red-300 focus:border-red-400 focus:ring-red-500/15'
+      : 'border-line focus:border-accent-500 focus:ring-accent-500/15',
     className,
   )
 }
@@ -38,9 +39,18 @@ export function Input({ invalid, className, ...props }) {
 
 export function Select({ invalid, className, children, ...props }) {
   return (
-    <select className={controlClasses(invalid, cn('appearance-none pr-9', className))} {...props}>
-      {children}
-    </select>
+    <div className="relative">
+      <select
+        className={controlClasses(invalid, cn('appearance-none pr-10', className))}
+        {...props}
+      >
+        {children}
+      </select>
+      <ChevronDown
+        className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-navy-400"
+        aria-hidden="true"
+      />
+    </div>
   )
 }
 

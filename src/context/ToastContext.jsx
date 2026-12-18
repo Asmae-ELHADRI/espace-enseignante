@@ -9,10 +9,16 @@ const ICONS = {
   info: Info,
 }
 
-const STYLES = {
-  success: 'border-emerald-200 bg-white text-emerald-700',
-  error: 'border-red-200 bg-white text-red-700',
-  info: 'border-accent-200 bg-white text-accent-700',
+const TONES = {
+  success: 'bg-emerald-50 text-emerald-600',
+  error: 'bg-red-50 text-red-600',
+  info: 'bg-accent-50 text-accent-700',
+}
+
+const ACCENTS = {
+  success: 'bg-emerald-500',
+  error: 'bg-red-500',
+  info: 'bg-accent-500',
 }
 
 export function ToastProvider({ children }) {
@@ -51,7 +57,7 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={value}>
       {children}
       <div
-        className="pointer-events-none fixed inset-x-0 top-0 z-[100] flex flex-col items-center gap-2 px-4 pt-4 sm:items-end sm:px-6"
+        className="pointer-events-none fixed inset-x-0 top-0 z-[100] flex flex-col items-center gap-2.5 px-4 pt-4 sm:items-end sm:px-6"
         role="status"
         aria-live="polite"
       >
@@ -60,17 +66,25 @@ export function ToastProvider({ children }) {
           return (
             <div
               key={toast.id}
-              className={cn(
-                'pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border px-4 py-3 shadow-lg shadow-navy-900/5',
-                STYLES[toast.type] ?? STYLES.info,
-              )}
+              className="animate-toast-in pointer-events-auto relative flex w-full max-w-sm items-start gap-3 overflow-hidden rounded-2xl border border-line bg-white/95 py-3 pr-3 pl-4 shadow-float backdrop-blur"
             >
-              <Icon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-              <p className="flex-1 text-sm font-medium text-navy-800">{toast.message}</p>
+              <span
+                className={cn('absolute inset-y-0 left-0 w-1', ACCENTS[toast.type] ?? ACCENTS.info)}
+                aria-hidden="true"
+              />
+              <span
+                className={cn(
+                  'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl',
+                  TONES[toast.type] ?? TONES.info,
+                )}
+              >
+                <Icon className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <p className="flex-1 pt-1 text-sm font-medium text-navy-700">{toast.message}</p>
               <button
                 type="button"
                 onClick={() => dismiss(toast.id)}
-                className="rounded-md p-0.5 text-navy-400 transition hover:bg-navy-50 hover:text-navy-700"
+                className="rounded-lg p-1 text-navy-400 transition hover:bg-navy-50 hover:text-navy-700"
                 aria-label="Fermer la notification"
               >
                 <X className="h-4 w-4" aria-hidden="true" />

@@ -12,6 +12,7 @@ import {
 import Button from '@/components/Button'
 import { Card, CardHeader } from '@/components/Card'
 import EmptyState from '@/components/EmptyState'
+import { Field, Input, Select } from '@/components/Field'
 import PageHeader from '@/components/PageHeader'
 import StatCard from '@/components/StatCard'
 import { useConfirm } from '@/hooks/useConfirm'
@@ -22,9 +23,9 @@ import { cn, formatShortDate, initials, todayISO } from '@/lib/utils'
 import { exportGroupAttendanceCSV } from '@/services/exportService'
 
 const STATUS_SELECT_CLASSES = {
-  present: 'border-emerald-300 bg-emerald-50 text-emerald-700',
-  absent: 'border-red-300 bg-red-50 text-red-700',
-  late: 'border-amber-300 bg-amber-50 text-amber-700',
+  present: 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100/70',
+  absent: 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100/70',
+  late: 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100/70',
 }
 
 export default function Attendance() {
@@ -196,17 +197,17 @@ export default function Attendance() {
 
       <Card>
         <CardHeader
-          title="Groupe"
-          description="Sélectionnez un groupe, ajoutez une séance, ou exportez toutes les présences du groupe."
+          icon={Users}
+          title="Sélection du groupe"
+          description="Choisissez un groupe, ajoutez une séance, ou exportez toutes les présences du groupe."
         />
         <div className="grid gap-4 p-5 lg:grid-cols-[1fr_auto]">
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="space-y-1.5">
-              <span className="block text-sm font-medium text-navy-700">Groupe</span>
-              <select
+            <Field label="Groupe" htmlFor="attendance-group">
+              <Select
+                id="attendance-group"
                 value={selectedGroupId}
                 onChange={(event) => setSelectedGroupId(event.target.value)}
-                className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-navy-800 focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20 focus:outline-none"
               >
                 <option value="">Sélectionner un groupe</option>
                 {sortedGroups.map((group) => (
@@ -214,26 +215,25 @@ export default function Attendance() {
                     {group.name}
                   </option>
                 ))}
-              </select>
-            </label>
+              </Select>
+            </Field>
 
-            <label className="space-y-1.5">
-              <span className="block text-sm font-medium text-navy-700">Nouvelle séance</span>
-              <input
+            <Field
+              label="Nouvelle séance"
+              htmlFor="attendance-date"
+              hint="La séance est créée avec tous les élèves présents par défaut."
+            >
+              <Input
+                id="attendance-date"
                 type="date"
                 value={newDate}
                 onChange={(event) => setNewDate(event.target.value)}
-                className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-navy-800 focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20 focus:outline-none"
               />
-            </label>
+            </Field>
           </div>
 
           <div className="flex flex-wrap items-end gap-2">
-            <Button
-              icon={CalendarPlus}
-              onClick={handleAddSession}
-              disabled={!ready || !newDate}
-            >
+            <Button icon={CalendarPlus} onClick={handleAddSession} disabled={!ready || !newDate}>
               Ajouter la séance
             </Button>
             <Button
@@ -306,25 +306,28 @@ export default function Attendance() {
           ) : (
             <Card className="overflow-hidden">
               <CardHeader
-                title={`${groupNameById.get(selectedGroupId) ?? 'Groupe'} — ${groupTotals.sessions} séance${groupTotals.sessions > 1 ? 's' : ''}`}
-                description="Chaque colonne est une séance. Modifiez le statut directement dans la liste."
+                icon={ClipboardCheck}
+                title={`${groupNameById.get(selectedGroupId) ?? 'Groupe'}`}
+                description={`${groupTotals.sessions} séance${groupTotals.sessions > 1 ? 's' : ''} — chaque colonne est une séance, modifiez le statut directement dans la liste.`}
               />
-              <div className="overflow-x-auto">
+              <div className="max-h-[70vh] overflow-auto">
                 <table className="w-full border-collapse text-sm">
-                  <thead>
-                    <tr className="border-b border-line bg-navy-50/60 text-xs font-semibold tracking-wide text-navy-400 uppercase">
-                      <th className="sticky left-0 z-10 bg-navy-50/60 px-5 py-3 text-left">Élève</th>
+                  <thead className="sticky top-0 z-20">
+                    <tr className="border-b border-line bg-navy-50/90 text-xs font-semibold tracking-wide text-navy-500 uppercase backdrop-blur-sm">
+                      <th className="sticky left-0 z-30 bg-navy-50/95 px-5 py-3 text-left backdrop-blur-sm">
+                        Élève
+                      </th>
                       {dates.map((date, index) => (
                         <th key={date} className="px-3 py-3 text-center align-bottom">
                           <div className="flex flex-col items-center gap-1">
-                            <span>Séance {index + 1}</span>
-                            <span className="text-[10px] font-normal tracking-normal text-navy-300 normal-case">
+                            <span className="text-navy-700">Séance {index + 1}</span>
+                            <span className="text-[10px] font-normal tracking-normal text-navy-400 normal-case">
                               {formatShortDate(date)}
                             </span>
                             <button
                               type="button"
                               onClick={() => handleDeleteSession(date)}
-                              className="text-navy-300 transition hover:text-red-600"
+                              className="rounded-full p-1 text-navy-300 transition hover:bg-red-50 hover:text-red-600"
                               aria-label={`Supprimer la séance du ${formatShortDate(date)}`}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -342,10 +345,10 @@ export default function Attendance() {
                     {groupStudents.map((student) => {
                       const totals = studentTotals.get(student.id)
                       return (
-                        <tr key={student.id} className="transition hover:bg-navy-50/40">
-                          <td className="sticky left-0 z-10 bg-white px-5 py-3">
+                        <tr key={student.id} className="transition hover:bg-accent-50/40">
+                          <td className="sticky left-0 z-10 bg-white/95 px-5 py-3 backdrop-blur-sm">
                             <div className="flex items-center gap-3">
-                              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy-50 text-xs font-semibold text-navy-600">
+                              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-navy-100 to-navy-200 text-xs font-semibold text-navy-700">
                                 {initials(student.fullName)}
                               </span>
                               <span className="font-medium whitespace-nowrap text-navy-800">
@@ -364,7 +367,7 @@ export default function Attendance() {
                                   }
                                   aria-label={`Statut de ${student.fullName} — séance du ${formatShortDate(date)}`}
                                   className={cn(
-                                    'rounded-md border px-1.5 py-1 text-xs focus:ring-2 focus:ring-accent-500/20 focus:outline-none',
+                                    'cursor-pointer rounded-lg border px-2 py-1 text-xs font-medium transition focus:ring-4 focus:ring-accent-500/15 focus:outline-none',
                                     STATUS_SELECT_CLASSES[status],
                                   )}
                                 >
@@ -377,12 +380,16 @@ export default function Attendance() {
                               </td>
                             )
                           })}
-                          <td className="px-3 py-3 text-center text-emerald-700">
+                          <td className="px-3 py-3 text-center font-medium text-emerald-700">
                             {totals.present}
                           </td>
-                          <td className="px-3 py-3 text-center text-red-600">{totals.absent}</td>
-                          <td className="px-3 py-3 text-center text-amber-600">{totals.late}</td>
-                          <td className="px-3 py-3 text-center font-medium text-navy-700">
+                          <td className="px-3 py-3 text-center font-medium text-red-600">
+                            {totals.absent}
+                          </td>
+                          <td className="px-3 py-3 text-center font-medium text-amber-600">
+                            {totals.late}
+                          </td>
+                          <td className="px-3 py-3 text-center font-semibold text-navy-800">
                             {totals.rate} %
                           </td>
                         </tr>

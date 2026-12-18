@@ -33,7 +33,7 @@ export default function ConfirmDialog({
       <div className="flex gap-3">
         <span
           className={cn(
-            'flex h-10 w-10 shrink-0 items-center justify-center rounded-full',
+            'flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl',
             tone === 'danger' ? 'bg-red-50 text-red-600' : 'bg-accent-50 text-accent-700',
           )}
         >
