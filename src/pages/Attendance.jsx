@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import {
   CalendarPlus,
   CheckCheck,
-  ChevronDown,
   ClipboardCheck,
   Download,
   FolderOpen,
@@ -29,31 +28,18 @@ const STATUS_SELECT_CLASSES = {
   late: 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100/70',
 }
 
-const TOGGLE_LABELS = {
-  present: 'Présent',
-  absent: 'Absent',
-  late: 'Retard',
+const TOGGLE_ACTIVE = {
+  present: 'bg-emerald-600 text-white',
+  absent: 'bg-red-600 text-white',
+  late: 'bg-amber-500 text-white',
 }
-
-const TOGGLE_ACTIVE_CLASSES = {
-  present: 'bg-emerald-600 text-white shadow-sm',
-  absent: 'bg-red-600 text-white shadow-sm',
-  late: 'bg-amber-500 text-white shadow-sm',
-}
-
-const HISTORY_LIMITS = [
-  { value: 6, label: '6 dernières' },
-  { value: 12, label: '12 dernières' },
-  { value: 24, label: '24 dernières' },
-  { value: 0, label: 'Toutes' },
-]
 
 function StatusToggle({ value, onChange, studentName }) {
   return (
     <div
       role="group"
       aria-label={`Statut de ${studentName}`}
-      className="inline-flex shrink-0 rounded-xl border border-line bg-navy-50/70 p-0.5"
+      className="inline-flex shrink-0 rounded-lg border border-line bg-navy-50/70 p-0.5"
     >
       {ATTENDANCE_STATUSES.map((option) => {
         const active = value === option.value
@@ -64,13 +50,11 @@ function StatusToggle({ value, onChange, studentName }) {
             onClick={() => onChange(option.value)}
             aria-pressed={active}
             className={cn(
-              'rounded-[10px] px-3 py-1.5 text-xs font-medium transition',
-              active
-                ? TOGGLE_ACTIVE_CLASSES[option.value]
-                : 'text-navy-500 hover:bg-white hover:text-navy-700',
+              'rounded-md px-2.5 py-1 text-xs font-medium transition',
+              active ? TOGGLE_ACTIVE[option.value] : 'text-navy-500 hover:bg-white hover:text-navy-700',
             )}
           >
-            {TOGGLE_LABELS[option.value]}
+            {option.label}
           </button>
         )
       })}
@@ -91,7 +75,6 @@ export default function Attendance() {
 
   const [selectedGroupId, setSelectedGroupId] = useState('')
   const [newDate, setNewDate] = useState(todayISO())
-  const [historyLimit, setHistoryLimit] = useState(6)
 
   const studentsById = useMemo(
     () => new Map(students.map((student) => [student.id, student])),
@@ -130,32 +113,11 @@ export default function Attendance() {
 
   const currentDate = dates.length > 0 ? dates[dates.length - 1] : null
   const historyDates = useMemo(() => dates.slice(0, -1), [dates])
-  const visibleHistoryDates = useMemo(
-    () => (historyLimit === 0 ? historyDates : historyDates.slice(-historyLimit)),
-    [historyDates, historyLimit],
-  )
 
   const statusAt = (date, studentId) => {
     const record = entryByDate.get(date)?.records.find((item) => item.studentId === studentId)
     return record?.status ?? 'present'
   }
-
-  const currentSession = useMemo(() => {
-    if (!currentDate) return null
-    const entry = entryByDate.get(currentDate)
-    const counts = { present: 0, absent: 0, late: 0 }
-    groupStudents.forEach((student) => {
-      const record = entry?.records.find((item) => item.studentId === student.id)
-      const status = record?.status ?? 'present'
-      if (counts[status] !== undefined) counts[status] += 1
-    })
-    const total = counts.present + counts.absent + counts.late
-    return {
-      ...counts,
-      total,
-      rate: total > 0 ? Math.round(((counts.present + counts.late) / total) * 100) : 0,
-    }
-  }, [currentDate, entryByDate, groupStudents])
 
   const studentTotals = useMemo(() => {
     const map = new Map()
@@ -283,7 +245,7 @@ export default function Attendance() {
     <div className="space-y-6">
       <PageHeader
         title="Présences"
-        description="Faites l’appel de la séance en cours en un clic, et consultez l’historique des séances précédentes."
+        description="Faites l’appel de la séance en cours, puis consultez l’historique des séances précédentes."
       />
 
       <Card>
@@ -312,7 +274,7 @@ export default function Attendance() {
             <Field
               label="Nouvelle séance"
               htmlFor="attendance-date"
-              hint="La séance est créée avec tous les élèves présents par défaut."
+              hint="Tous les élèves sont présents par défaut."
             >
               <Input
                 id="attendance-date"
@@ -349,7 +311,7 @@ export default function Attendance() {
         <EmptyState
           icon={ClipboardCheck}
           title="Sélectionnez un groupe"
-          description="Choisissez un groupe pour afficher la liste unique de ses séances et de ses élèves."
+          description="Choisissez un groupe pour afficher la liste de ses séances et de ses élèves."
         />
       ) : groupStudents.length === 0 ? (
         <EmptyState
@@ -360,12 +322,7 @@ export default function Attendance() {
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard
-              icon={Users}
-              label="Élèves du groupe"
-              value={groupStudents.length}
-              tone="navy"
-            />
+            <StatCard icon={Users} label="Élèves du groupe" value={groupStudents.length} tone="navy" />
             <StatCard
               icon={CalendarPlus}
               label="Séances enregistrées"
@@ -397,66 +354,26 @@ export default function Attendance() {
           ) : (
             <>
               <Card className="overflow-hidden">
-                <div className="brand-gradient relative overflow-hidden px-5 py-5 text-white">
-                  <div
-                    className="pointer-events-none absolute -top-16 -right-10 h-40 w-40 rounded-full bg-white/10 blur-2xl"
-                    aria-hidden="true"
-                  />
-                  <div className="relative flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                      <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-accent-100 uppercase">
-                        <span className="relative flex h-2 w-2">
-                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-75" />
-                          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-300" />
-                        </span>
-                        Séance en cours
-                      </p>
-                      <h2 className="mt-1.5 text-xl font-semibold tracking-tight">
-                        {formatDate(currentDate)}
-                      </h2>
-                      <p className="mt-0.5 text-sm text-accent-100">
-                        Séance {sessionNumberByDate.get(currentDate)} · {groupStudents.length}{' '}
-                        élève{groupStudents.length > 1 ? 's' : ''}
-                      </p>
+                <CardHeader
+                  icon={ClipboardCheck}
+                  title={`Séance en cours — ${formatDate(currentDate)}`}
+                  description={`Séance ${sessionNumberByDate.get(currentDate)} · ${groupStudents.length} élève${groupStudents.length > 1 ? 's' : ''}`}
+                  actions={
+                    <div className="flex items-center gap-2">
+                      <Button size="sm" variant="secondary" icon={CheckCheck} onClick={handleMarkAllPresent}>
+                        Tout présent
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        icon={Trash2}
+                        onClick={() => handleDeleteSession(currentDate)}
+                      >
+                        Supprimer
+                      </Button>
                     </div>
-                    <div className="rounded-2xl bg-white/10 px-4 py-2 ring-1 ring-white/15">
-                      <p className="text-[11px] tracking-wide text-accent-100 uppercase">
-                        Taux de présence
-                      </p>
-                      <p className="text-2xl font-semibold tabular-nums">{currentSession.rate} %</p>
-                    </div>
-                  </div>
-
-                  <div className="relative mt-4 h-2 w-full overflow-hidden rounded-full bg-white/20">
-                    <div
-                      className="h-full rounded-full bg-white transition-all duration-500"
-                      style={{ width: `${currentSession.rate}%` }}
-                    />
-                  </div>
-
-                  <div className="relative mt-3 flex flex-wrap gap-2 text-xs">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
-                      {currentSession.present} présent{currentSession.present > 1 ? 's' : ''}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1">
-                      <span className="h-1.5 w-1.5 rounded-full bg-red-300" />
-                      {currentSession.absent} absent{currentSession.absent > 1 ? 's' : ''}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1">
-                      <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
-                      {currentSession.late} retard{currentSession.late > 1 ? 's' : ''}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
-                  <p className="text-sm font-medium text-navy-700">Faire l’appel</p>
-                  <Button size="sm" variant="secondary" icon={CheckCheck} onClick={handleMarkAllPresent}>
-                    Tout présent
-                  </Button>
-                </div>
-
+                  }
+                />
                 <ul className="divide-y divide-line">
                   {groupStudents.map((student) => (
                     <li
@@ -481,45 +398,13 @@ export default function Attendance() {
                 </ul>
               </Card>
 
-              <Card className="overflow-hidden">
-                <CardHeader
-                  icon={ClipboardCheck}
-                  title="Historique des séances"
-                  description={
-                    historyDates.length === 0
-                      ? 'Les séances passées apparaîtront ici.'
-                      : `${historyDates.length} séance${historyDates.length > 1 ? 's' : ''} précédente${historyDates.length > 1 ? 's' : ''} — modifiez un statut directement dans la liste.`
-                  }
-                  actions={
-                    historyDates.length > 0 ? (
-                      <div className="relative">
-                        <select
-                          value={historyLimit}
-                          onChange={(event) => setHistoryLimit(Number(event.target.value))}
-                          aria-label="Nombre de séances affichées dans l’historique"
-                          className="appearance-none rounded-xl border border-line bg-white py-2 pr-9 pl-3 text-xs font-medium text-navy-700 transition focus:border-accent-500 focus:ring-4 focus:ring-accent-500/15 focus:outline-none"
-                        >
-                          {HISTORY_LIMITS.map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
-                        <ChevronDown
-                          className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-navy-400"
-                          aria-hidden="true"
-                        />
-                      </div>
-                    ) : null
-                  }
-                />
-
-                {historyDates.length === 0 ? (
-                  <div className="px-5 py-10 text-center text-sm text-navy-400">
-                    C’est la première séance de ce groupe. L’historique s’affichera ici dès la
-                    prochaine séance.
-                  </div>
-                ) : (
+              {historyDates.length > 0 ? (
+                <Card className="overflow-hidden">
+                  <CardHeader
+                    icon={ClipboardCheck}
+                    title="Séances précédentes"
+                    description={`${historyDates.length} séance${historyDates.length > 1 ? 's' : ''} — modifiez un statut directement dans la liste.`}
+                  />
                   <div className="max-h-[70vh] overflow-auto">
                     <table className="w-full border-collapse text-sm">
                       <thead className="sticky top-0 z-20">
@@ -527,7 +412,7 @@ export default function Attendance() {
                           <th className="sticky left-0 z-30 bg-navy-50/95 px-5 py-3 text-left backdrop-blur-sm">
                             Élève
                           </th>
-                          {visibleHistoryDates.map((date) => (
+                          {historyDates.map((date) => (
                             <th key={date} className="px-3 py-3 text-center align-bottom">
                               <div className="flex flex-col items-center gap-1">
                                 <span className="text-navy-700">
@@ -568,7 +453,7 @@ export default function Attendance() {
                                   </span>
                                 </div>
                               </td>
-                              {visibleHistoryDates.map((date) => {
+                              {historyDates.map((date) => {
                                 const status = statusAt(date, student.id)
                                 return (
                                   <td key={date} className="px-3 py-2 text-center">
@@ -610,8 +495,8 @@ export default function Attendance() {
                       </tbody>
                     </table>
                   </div>
-                )}
-              </Card>
+                </Card>
+              ) : null}
             </>
           )}
         </>
